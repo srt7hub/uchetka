@@ -61,3 +61,9 @@ body{padding-inline:14px;font-size:14px}header{height:67px}header small{display:
 #filters button{padding:10px 12px;font-size:13px}
 dialog{margin:auto auto 0;border-radius:22px 22px 0 0;padding-bottom:calc(22px + env(safe-area-inset-bottom))}
 }
+nav:empty,#metrics:empty,.preview nav{display:none}
+.preview #metrics{display:block;padding:12px 15px;border-radius:12px}
+.preview #status:before{background:#ffcb78}
+.preview #filters{font-weight:600;margin:22px 0 6px}
+.preview .item strong{color:var(--a)}
+.preview .item div{overflow-wrap:anywhere}

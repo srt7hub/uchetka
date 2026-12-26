@@ -18,11 +18,26 @@ function tally(){
  x.pending=x.prior-sum(rows.filter(r=>r.prior),r=>r.qty)
  }
 }
+let preview=false
+async function showRetail(){
+ const response=await fetch('/retail.json')
+ if(!response.ok)throw Error()
+ const products=await response.json()
+ if(!Array.isArray(products)||!products.length)throw Error()
+ items=products
+ preview=true
+ document.body.classList.add('preview')
+ $('#status').textContent='Только просмотр'
+ $('#metrics').textContent='Учёт продаж и остатков пока не подключён.'
+ list()
+}
 async function sync(body){
+ if(preview)return
  if(!body&&busy)return
  const id=++seq
  try{
  const res=await fetch(items?'/sales':'/init',{headers:{'X-Key':localStorage.keySales||''},...(body?{method:'POST',body:JSON.stringify(body)}:{})})
+ if(!items&&res.status===404){await showRetail();return true}
  if(res.status===409){alert('Проверьте цену и остаток. Возможно, продажу уже внесли.');return false}
  if(res.status===403){$('#status').textContent='Нет доступа';$('#list').textContent='Откройте ссылку из окна запуска.';return false}
  if(!res.ok)throw Error()
@@ -32,12 +47,18 @@ async function sync(body){
  if(items&&!body&&JSON.stringify(d.sales)===JSON.stringify(sales))return true
  if(d.items){items=d.items;names=d.names}
  sales=d.sales;tally();render();return true
- }catch(e){$('#status').textContent='Нет связи';if(body)alert('Проверьте соединение и историю продаж перед повтором.');return false}
+ }catch(e){$('#status').textContent='Нет связи';if(!items)$('#list').textContent='Загрузить каталог не удалось. Повторяем подключение…';if(body)alert('Проверьте соединение и историю продаж перед повтором.');return false}
 }
 const norm=v=>v.toLowerCase().replaceAll('ё','е').replace(/[^a-zа-я0-9]/g,'')
 function list(){
+ if(!items)return
  const q=norm($('#query').value)
  const found=items.filter(x=>norm(x.n+' '+x.k+' '+x.z).includes(q)&&(!filter||(filter===1?x.left>0:!x.left)))
+ if(preview){
+  $('#filters').textContent=q?'Найдено '+found.length:'Каталог · '+items.length+' товаров'
+  $('#list').innerHTML=found.map(x=>`<article><button class="item" data-info="${x.i}"><img loading="lazy" src="${x.pic}" alt=""><div><b>${x.n}</b><small>${x.k} · ${x.u}${x.z?' · Залпов '+x.z:''}</small></div><strong>${rub(x.p)}</strong></button></article>`).join('')||'<p>Товары не найдены</p>'
+  return
+ }
  $('#filters').innerHTML=choices(['Все '+items.length,'В наличии','Проданы'],filter,'filter')
  $('#list').innerHTML=found.map(x=>`<article><button class="item" data-info="${x.i}"><img loading="lazy" src="${x.pic}" alt=""><div><b>${x.n}</b><small class="${x.left?'':'sold'}">${x.left?'Осталось '+x.left+' из '+x.q:'Продано'}${x.z?' · '+x.z+' залп.':''}</small></div><strong>${rub(x.p)}</strong></button><button class="plus" data-add="${x.i}" aria-label="Продать ${x.n}" ${x.left?'':'disabled'}>+</button></article>`).join('')||'<p>Товары не найдены</p>'
 }
@@ -61,7 +82,10 @@ function modal(html){
  dlg.scrollTop=0
 }
 function info(x){
- modal(`<h2>${x.n}</h2><img class="large" src="${x.pic}"><p>${x.k} · ${x.u} ${x.z?' · Залпов '+x.z:''} ${x.m?' · Калибр '+x.m+'″':''}</p>`+line('Остаток',x.left+' из '+x.q)+line('Цена',rub(x.p))+line('Закупка',rub(x.cost))+line('Прибыль за единицу',rub(x.p-x.cost))+((x.v||x.alt)?`<a href="${x.v||x.alt}" target="_blank" rel="noopener">▷ Смотреть видео</a>`:'')+(x.left?`<button class="submit" data-add="${x.i}">Оформить продажу</button>`:'<p>Продано</p>'))
+ const card=`<h2>${x.n}</h2><img class="large" src="${x.pic}"><p>${x.k} · ${x.u} ${x.z?' · Залпов '+x.z:''} ${x.m?' · Калибр '+x.m+'″':''}</p>`
+ const video=((x.v||x.alt)?`<a href="${x.v||x.alt}" target="_blank" rel="noopener">▷ Смотреть видео</a>`:'')
+ if(preview)return modal(card+line('Розничная цена',rub(x.p))+video)
+ modal(card+line('Остаток',x.left+' из '+x.q)+line('Цена',rub(x.p))+line('Закупка',rub(x.cost))+line('Прибыль за единицу',rub(x.p-x.cost))+video+(x.left?`<button class="submit" data-add="${x.i}">Оформить продажу</button>`:'<p>Продано</p>'))
 }
 function sell(x,prior=false){
  let seller=names.indexOf(localStorage.seller),pay=-1,q=1
