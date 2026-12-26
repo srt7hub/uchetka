@@ -67,3 +67,11 @@ nav:empty,#metrics:empty,.preview nav{display:none}
 .preview #filters{font-weight:600;margin:22px 0 6px}
 .preview .item strong{color:var(--a)}
 .preview .item div{overflow-wrap:anywhere}
+.contacts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px}
+.contacts .phone{font-weight:600;white-space:nowrap;padding:0;text-align:center;color:#fff;font-size:clamp(13px,3.8vw,17px)}
+.phone small{margin:0 0 4px;font-size:clamp(11px,3.1vw,13px)}
+.phone svg{width:13px;height:13px;vertical-align:-2px}
+.chat{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:8px;color:white;font-size:15px;font-weight:600;border-radius:12px}
+.tg{background:#0878b5}
+.max{background:linear-gradient(115deg,#2562df,#7737d3)}
+dialog .contacts{margin-top:12px}

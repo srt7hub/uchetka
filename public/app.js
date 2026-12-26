@@ -19,6 +19,17 @@ function tally(){
  }
 }
 let preview=false
+const draft='Хочу купить Салют'
+const telegram='https://t.me/RifatSaitgalin?text='+encodeURIComponent(draft)
+const contacts=`
+ <div class="contacts">
+  <a class="phone" href="tel:+79968827951"><small>Позвонить</small>8 996 882-79-51</a>
+  <button class="phone" data-copy="+79656410740" title="Скопировать номер">
+   <small>Мессенджеры ${icon('M9 9h11v12H9z M5 15H3V3h11v2')}</small>8 965 641-07-40
+  </button>
+  <a class="chat tg" href="${telegram}" target="_blank" rel="noopener noreferrer">${icon('M2 10 22 3l-4 18-7-6 6-7-9 6z')} Telegram</a>
+  <button class="chat max" data-max>${icon('M4 20l1-5a9 9 0 1 1 4 5z')} MAX</button>
+ </div>`
 async function showRetail(){
  const response=await fetch('/retail.json')
  if(!response.ok)throw Error()
@@ -28,7 +39,7 @@ async function showRetail(){
  preview=true
  document.body.classList.add('preview')
  $('#status').textContent='Только просмотр'
- $('#metrics').textContent='Учёт продаж и остатков пока не подключён.'
+ $('#metrics').innerHTML=contacts
  list()
 }
 async function sync(body){
@@ -84,7 +95,7 @@ function modal(html){
 function info(x){
  const card=`<h2>${x.n}</h2><img class="large" src="${x.pic}"><p>${x.k} · ${x.u} ${x.z?' · Залпов '+x.z:''} ${x.m?' · Калибр '+x.m+'″':''}</p>`
  const video=((x.v||x.alt)?`<a href="${x.v||x.alt}" target="_blank" rel="noopener">▷ Смотреть видео</a>`:'')
- if(preview)return modal(card+line('Розничная цена',rub(x.p))+video)
+ if(preview)return modal(card+line('Розничная цена',rub(x.p))+video+contacts)
  modal(card+line('Остаток',x.left+' из '+x.q)+line('Цена',rub(x.p))+line('Закупка',rub(x.cost))+line('Прибыль за единицу',rub(x.p-x.cost))+video+(x.left?`<button class="submit" data-add="${x.i}">Оформить продажу</button>`:'<p>Продано</p>'))
 }
 function sell(x,prior=false){
@@ -124,6 +135,22 @@ document.onclick=async e=>{
  const d=e.target.closest('button')?.dataset
  if(!d||busy)return
  const item=i=>items.find(x=>x.i===+i)
+ if('max'in d){
+  modal(`<h2>Написать в MAX</h2><p>Найдите Рифата по номеру телефона в MAX.</p>
+   <button class="submit" data-copy="+79968827951">8 996 882-79-51 · Скопировать</button>
+   <button class="submit" data-copy="${draft}">Скопировать «${draft}»</button>`)
+ }
+ if(d.copy){
+  try{
+   await navigator.clipboard.writeText(d.copy)
+   const button=e.target.closest('button')
+   const hint=button.querySelector('small')||button
+   if(!hint.dataset.original)hint.dataset.original=hint.innerHTML
+   hint.textContent='Скопировано'
+   clearTimeout(hint.restoreTimer)
+   hint.restoreTimer=setTimeout(()=>hint.innerHTML=hint.dataset.original,1800)
+  }catch{prompt('Скопируйте текст',d.copy)}
+ }
  if('close'in d)dlg.close()
  if('filter'in d){filter=+d.filter;list()}
  if('page'in d){page=+d.page;render();scrollTo(0,0)}
